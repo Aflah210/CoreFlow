@@ -2,6 +2,8 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
+import authRoutes from './routes/authRoutes';
 
 const app = express();
 
@@ -19,9 +21,13 @@ app.use(
 // Logging Middleware
 app.use(morgan('dev'));
 
-// Body Parser Middleware
+// Body & Cookie Parser Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cookieParser());
+
+// Mount API Routes
+app.use('/api/auth', authRoutes);
 
 // Health Check Route
 app.get('/api/health', (req: Request, res: Response) => {
