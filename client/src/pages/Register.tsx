@@ -71,10 +71,10 @@ export default function Register() {
             CF
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
-            Register Account
+            Register Employee Profile
           </h2>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 text-center">
-            Deploy CoreFlow for your startup workspace
+            Create an employee profile. Access requires active approval from your Admin.
           </p>
         </div>
 
