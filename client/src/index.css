@@ -1,40 +1,42 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #f8fafc;
-  --color-brand-100: #f1f5f9;
-  --color-brand-200: #e2e8f0;
-  --color-brand-300: #cbd5e1;
-  --color-brand-400: #94a3b8;
-  --color-brand-500: #64748b;
-  --color-brand-600: #475569;
-  --color-brand-700: #334155;
-  --color-brand-800: #1e293b;
-  --color-brand-900: #0f172a;
-  --color-brand-950: #020617;
+  /* Overwrite indigo with MongoDB Atlas Forest Green palette */
+  --color-indigo-50: #f0f6f4;
+  --color-indigo-100: #d2e4dd;
+  --color-indigo-200: #a7cab9;
+  --color-indigo-300: #74a88f;
+  --color-indigo-400: #00ED64; /* Atlas Bright Neon Accent Green */
+  --color-indigo-500: #00875a;
+  --color-indigo-600: #00684A; /* Atlas Deep Forest Green */
+  --color-indigo-700: #00593F;
+  --color-indigo-800: #004531;
+  --color-indigo-900: #003022;
+  --color-indigo-950: #001e14;
 
-  --color-accent-50: #f5f3ff;
-  --color-accent-100: #ede9fe;
-  --color-accent-200: #ddd6fe;
-  --color-accent-300: #c4b5fd;
-  --color-accent-400: #a78bfa;
-  --color-accent-500: #8b5cf6;
-  --color-accent-600: #7c3aed;
-  --color-accent-700: #6d28d9;
-  --color-accent-800: #5b21b6;
-  --color-accent-900: #4c1d95;
-  --color-accent-950: #2e1065;
+  /* Overwrite slate with MongoDB Atlas Developer Charcoal & Muted Teal */
+  --color-slate-50: #f9fbfa;  /* Atlas Light Mode Canvas */
+  --color-slate-100: #e8edeb; /* Atlas Light Mode Borders */
+  --color-slate-200: #d7e0dd; /* Atlas Light Muted Slate */
+  --color-slate-300: #bdcbc6;
+  --color-slate-400: #93a8a0;
+  --color-slate-500: #5c6c75; /* Atlas Muted Text (Light) */
+  --color-slate-600: #4a5c66;
+  --color-slate-700: #3d4f58;
+  --color-slate-800: #1e3a47; /* Atlas Dark Mode Borders */
+  --color-slate-900: #0c1a24; /* Atlas Dark Mode Surface/Cards */
+  --color-slate-950: #001e2b; /* Atlas Dark Mode Canvas Background */
 
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased min-h-screen selection:bg-violet-500 selection:text-white;
+    @apply bg-slate-50 text-slate-900 antialiased min-h-screen selection:bg-indigo-600 selection:text-white transition-colors duration-200;
     font-family: var(--font-sans);
   }
 
-  /* Custom Scrollbar for modern dashboards */
+  /* Custom Scrollbar styled for Atlas dark teal palettes */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
