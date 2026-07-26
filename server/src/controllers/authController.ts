@@ -67,7 +67,7 @@ export const register = async (req: Request, res: Response, next: NextFunction):
     // Validate request body
     const validatedData = registerSchema.parse(req.body);
 
-    const { name, email, password, role } = validatedData;
+    const { name, email, password } = validatedData;
 
     // Check if email already exists
     const emailExists = await User.findOne({ email });
@@ -78,8 +78,9 @@ export const register = async (req: Request, res: Response, next: NextFunction):
 
     // Check if this is the first user in the database
     const userCount = await User.countDocuments();
-    const assignedRole = userCount === 0 ? 'admin' : (role || 'employee');
+    const assignedRole = userCount === 0 ? 'admin' : 'employee'; // Force employee for subsequent signups
     const assignedPermissions = assignedRole === 'admin' ? ADMIN_PERMISSIONS : EMPLOYEE_PERMISSIONS;
+    const assignedStatus = assignedRole === 'admin' ? 'active' : 'inactive'; // Inactive until Admin gives access
 
     // Create user
     const newUser = await User.create({
@@ -88,7 +89,7 @@ export const register = async (req: Request, res: Response, next: NextFunction):
       password,
       role: assignedRole,
       permissions: assignedPermissions,
-      status: 'active',
+      status: assignedStatus,
     });
 
     res.status(201).json({

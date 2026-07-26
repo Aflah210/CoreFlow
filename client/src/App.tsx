@@ -11,15 +11,15 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import usePermission from './hooks/usePermission';
+import AdminDashboard from './components/AdminDashboard';
+import EmployeeDashboard from './components/EmployeeDashboard';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sun,
   Moon,
   LogOut,
-  Lock,
   Users,
   Settings,
-  ShieldCheck,
   UserCheck,
   AlertCircle,
   Check,
@@ -216,18 +216,259 @@ function Dashboard() {
     });
   };
 
+  if (user?.role === 'admin') {
+    return (
+      <main className="max-w-7xl mx-auto px-6 py-12 space-y-12">
+        {/* Header Banner */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200 dark:border-slate-800 pb-8 mb-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/30 text-indigo-650 dark:text-indigo-400 text-xs font-semibold mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>
+              Admin Control Center Active
+            </div>
+            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-955 dark:text-white">
+              Welcome, {user?.name}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+              Startup Management Portal • Role: <span className="font-semibold capitalize text-indigo-600 dark:text-indigo-400">{user?.role}</span>
+            </p>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:text-rose-600 hover:border-rose-100 dark:hover:border-rose-900/30 font-semibold text-sm transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+          >
+            <LogOut className="w-4 h-4" />
+            {loggingOut ? 'Signing out...' : 'Sign Out'}
+          </button>
+        </div>
+
+        {/* Main Admin Dashboard */}
+        <AdminDashboard />
+
+        {/* Directory Access Block (Admin-Only Feature Area) */}
+        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+            <Users className="w-4 h-4 text-indigo-650" />
+            <h2 className="font-semibold text-sm">Security Matrix: User Roles & System Scopes</h2>
+          </div>
+
+          {usersLoading ? (
+            <div className="py-8 flex flex-col items-center justify-center">
+              <Loader2 className="w-6 h-6 animate-spin text-indigo-650 mb-2" />
+              <p className="text-xs text-slate-400">Loading user registry...</p>
+            </div>
+          ) : usersError ? (
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 text-rose-600 dark:text-rose-455 text-sm flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>Failed to query database. Contact system administrator.</span>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 dark:border-slate-800 text-xs font-bold uppercase text-slate-400 tracking-wider">
+                    <th className="py-3 px-4">Name</th>
+                    <th className="py-3 px-4">Role</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4">Scope Keys Count</th>
+                    {canUpdateEmployees && <th className="py-3 px-4 text-right">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                  {usersData?.map((u) => (
+                    <tr key={u._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                      <td className="py-4 px-4">
+                        <div className="font-semibold text-slate-850 dark:text-slate-100">{u.name}</div>
+                        <div className="text-xs text-slate-400">{u.email}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold capitalize ${u.role === 'admin' ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/30' : 'text-slate-600 bg-slate-100 dark:bg-slate-800'}`}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4">
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${u.status === 'active' ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20' : 'text-rose-600 bg-rose-50 dark:bg-rose-950/20'}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${u.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
+                          {u.status}
+                        </span>
+                      </td>
+                      <td className="py-4 px-4 font-mono text-xs">
+                        {u.permissions.length} keys active
+                      </td>
+                      {canUpdateEmployees && (
+                        <td className="py-4 px-4 text-right">
+                          <button
+                            onClick={() => startEditing(u)}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-100 dark:hover:border-indigo-900 px-3 py-1.5 rounded-lg transition-all cursor-pointer bg-white dark:bg-slate-900"
+                          >
+                            <Settings className="w-3.5 h-3.5" />
+                            Manage
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Permission slide-out overlay drawer */}
+        <AnimatePresence>
+          {editingUser && (
+            <>
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.5 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setEditingUser(null)}
+                className="fixed inset-0 bg-black z-50 cursor-pointer"
+              />
+              {/* Drawer */}
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 25, stiffness: 220 }}
+                className="fixed inset-y-0 right-0 max-w-lg w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-8 shadow-2xl z-50 flex flex-col justify-between overflow-y-auto"
+              >
+                <div>
+                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="w-5 h-5 text-indigo-650" />
+                      <h3 className="font-bold text-lg">Manage Capabilities</h3>
+                    </div>
+                    <button
+                      onClick={() => setEditingUser(null)}
+                      className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-slate-400 hover:text-slate-500"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="mb-4">
+                    <h4 className="text-sm font-semibold text-slate-850 dark:text-slate-100">{editingUser.name}</h4>
+                    <p className="text-xs text-slate-400">{editingUser.email}</p>
+                  </div>
+
+                  {actionError && (
+                    <div className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 text-rose-600 dark:text-rose-455 text-xs flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                      <span>{actionError}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-6">
+                    {/* System Role */}
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                        Access Role
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(['admin', 'employee'] as const).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setSelectedRole(r)}
+                            className={`py-2 px-3 rounded-xl border text-sm font-medium capitalize transition-all cursor-pointer ${
+                              selectedRole === r
+                                ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400 shadow-sm'
+                                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            }`}
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Status Toggle */}
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                        Profile Status
+                      </label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {(['active', 'inactive'] as const).map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setSelectedStatus(s)}
+                            className={`py-2 px-3 rounded-xl border text-sm font-medium capitalize transition-all cursor-pointer ${
+                              selectedStatus === s
+                                ? s === 'active'
+                                  ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400'
+                                  : 'border-rose-600 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-455'
+                                : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                            }`}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* System Permissions list */}
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                        Granular Capability Permissions
+                      </label>
+                      <div className="space-y-2 max-h-72 overflow-y-auto pr-1 border border-slate-100 dark:border-slate-800/50 rounded-xl p-3">
+                        {ALL_AVAILABLE_PERMISSIONS.map((perm) => {
+                          const checked = selectedPermissions.includes(perm);
+                          return (
+                            <div
+                              key={perm}
+                              onClick={() => handlePermissionToggle(perm)}
+                              className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer text-xs transition-colors"
+                            >
+                              <span className="font-mono text-slate-650 dark:text-slate-300">{perm}</span>
+                              <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${checked ? 'border-indigo-600 bg-indigo-600 text-white animate-none' : 'border-slate-300'}`}>
+                                {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex gap-3">
+                  <button
+                    onClick={() => setEditingUser(null)}
+                    className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-sm transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSavePermissions}
+                    disabled={updatePermissionsMutation.isPending}
+                    className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-750 text-white font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                  >
+                    {updatePermissionsMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Save Changes
+                  </button>
+                </div>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+      </main>
+    );
+  }
+
+  // Employee Layout
   return (
-    <main className="max-w-7xl mx-auto px-6 py-12">
-      {/* Header Banner */}
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200 dark:border-slate-800 pb-8 mb-10"
-      >
+    <main className="max-w-7xl mx-auto px-6 py-12 space-y-12">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-200 dark:border-slate-800 pb-8 mb-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold mb-3">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900/30 text-emerald-650 dark:text-emerald-400 text-xs font-semibold mb-3">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Role-Based Authorization Engaged
+            Employee Workplace Active
           </div>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-950 dark:text-white">
             Welcome, {user?.name}
@@ -240,283 +481,14 @@ function Dashboard() {
         <button
           onClick={handleLogout}
           disabled={loggingOut}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:text-rose-600 hover:border-rose-100 dark:hover:border-rose-900/30 font-semibold text-sm transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:text-rose-600 hover:border-rose-100 dark:hover:border-rose-900/30 font-semibold text-sm transition-all disabled:opacity-50 cursor-pointer shadow-sm shadow-slate-100/10"
         >
           <LogOut className="w-4 h-4" />
           {loggingOut ? 'Signing out...' : 'Sign Out'}
         </button>
-      </motion.div>
-
-      {/* Permissions Summary Widget */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
-        <div className="lg:col-span-2 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-sm">Your Authorization Identity</h3>
-                <p className="text-xs text-slate-400">Assigned capability tokens</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {user?.permissions.map((p) => (
-                <span
-                  key={p}
-                  className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200/40 dark:border-slate-700/40 text-slate-600 dark:text-slate-300 text-xs font-mono"
-                >
-                  {p}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2.5 font-semibold text-sm border-b border-slate-100 dark:border-slate-800 pb-4 mb-4">
-              <Lock className="w-4 h-4 text-indigo-600" />
-              <span>Permission Guard Rules</span>
-            </div>
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500">Employee Directory Access</span>
-                <span className={`px-2 py-0.5 rounded font-medium ${canReadEmployees ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20' : 'text-slate-400 bg-slate-100 dark:bg-slate-800'}`}>
-                  {canReadEmployees ? 'Allowed' : 'Restricted'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500">Modify Roles/Permissions</span>
-                <span className={`px-2 py-0.5 rounded font-medium ${canUpdateEmployees ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20' : 'text-slate-400 bg-slate-100 dark:bg-slate-800'}`}>
-                  {canUpdateEmployees ? 'Allowed' : 'Restricted'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Directory Access Block (Admin-Only Feature Area) */}
-      <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-          <Users className="w-4 h-4 text-indigo-600" />
-          <h2 className="font-semibold text-sm">Security Matrix: User Roles & System Scopes</h2>
-        </div>
-
-        {!canReadEmployees ? (
-          <div className="py-12 px-6 flex flex-col items-center justify-center text-center">
-            <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 flex items-center justify-center mb-4">
-              <Lock className="w-5 h-5" />
-            </div>
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-1">Directory Access Restricted</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm">
-              Your account lacks the <code className="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-xs">employees.read</code> scope required to view other user profiles.
-            </p>
-          </div>
-        ) : usersLoading ? (
-          <div className="py-12 flex flex-col items-center justify-center">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-2" />
-            <p className="text-slate-500 text-xs">Loading employee registry...</p>
-          </div>
-        ) : usersError ? (
-          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 text-rose-600 dark:text-rose-400 text-sm flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>Failed to query database. Contact system administrator.</span>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 text-xs font-bold uppercase text-slate-400 tracking-wider">
-                  <th className="py-3 px-4">Name</th>
-                  <th className="py-3 px-4">Role</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Scope Keys Count</th>
-                  {canUpdateEmployees && <th className="py-3 px-4 text-right">Actions</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {usersData?.map((u) => (
-                  <tr key={u._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
-                    <td className="py-4 px-4">
-                      <div className="font-semibold text-slate-800 dark:text-slate-100">{u.name}</div>
-                      <div className="text-xs text-slate-400">{u.email}</div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold capitalize ${u.role === 'admin' ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/30' : 'text-slate-600 bg-slate-100 dark:bg-slate-800'}`}>
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold ${u.status === 'active' ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20' : 'text-rose-600 bg-rose-50 dark:bg-rose-950/20'}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${u.status === 'active' ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
-                        {u.status}
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 font-mono text-xs">
-                      {u.permissions.length} keys active
-                    </td>
-                    {canUpdateEmployees && (
-                      <td className="py-4 px-4 text-right">
-                        <button
-                          onClick={() => startEditing(u)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-100 dark:hover:border-indigo-900 px-3 py-1.5 rounded-lg transition-all cursor-pointer bg-white dark:bg-slate-900"
-                        >
-                          <Settings className="w-3.5 h-3.5" />
-                          Manage
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Permission slide-out overlay drawer */}
-      <AnimatePresence>
-        {editingUser && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.5 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setEditingUser(null)}
-              className="fixed inset-0 bg-black z-50 cursor-pointer"
-            />
-            {/* Drawer */}
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="fixed inset-y-0 right-0 max-w-lg w-full bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 p-8 shadow-2xl z-50 flex flex-col justify-between overflow-y-auto"
-            >
-              <div>
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="w-5 h-5 text-indigo-600" />
-                    <h3 className="font-bold text-lg">Manage Capabilities</h3>
-                  </div>
-                  <button
-                    onClick={() => setEditingUser(null)}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    <X className="w-5 h-5 text-slate-400" />
-                  </button>
-                </div>
-
-                <div className="mb-4">
-                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{editingUser.name}</h4>
-                  <p className="text-xs text-slate-400">{editingUser.email}</p>
-                </div>
-
-                {actionError && (
-                  <div className="mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                    <span>{actionError}</span>
-                  </div>
-                )}
-
-                <div className="space-y-6">
-                  {/* System Role */}
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                      Access Role
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {(['admin', 'employee'] as const).map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setSelectedRole(r)}
-                          className={`py-2 px-3 rounded-xl border text-sm font-medium capitalize transition-all cursor-pointer ${
-                            selectedRole === r
-                              ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                          }`}
-                        >
-                          {r}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Status Toggle */}
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                      Profile Status
-                    </label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {(['active', 'inactive'] as const).map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setSelectedStatus(s)}
-                          className={`py-2 px-3 rounded-xl border text-sm font-medium capitalize transition-all cursor-pointer ${
-                            selectedStatus === s
-                              ? s === 'active'
-                                ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400'
-                                : 'border-rose-600 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400'
-                              : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                          }`}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* System Permissions list */}
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                      Granular Capability Permissions
-                    </label>
-                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1 border border-slate-100 dark:border-slate-800/50 rounded-xl p-3">
-                      {ALL_AVAILABLE_PERMISSIONS.map((perm) => {
-                        const checked = selectedPermissions.includes(perm);
-                        return (
-                          <div
-                            key={perm}
-                            onClick={() => handlePermissionToggle(perm)}
-                            className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer text-xs transition-colors"
-                          >
-                            <span className="font-mono text-slate-600 dark:text-slate-300">{perm}</span>
-                            <div className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${checked ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'}`}>
-                              {checked && <Check className="w-3 h-3 stroke-[3]" />}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 pt-4 border-t border-slate-100 dark:border-slate-800 flex gap-3">
-                <button
-                  onClick={() => setEditingUser(null)}
-                  className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-sm transition-colors cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSavePermissions}
-                  disabled={updatePermissionsMutation.isPending}
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
-                >
-                  {updatePermissionsMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Changes
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <EmployeeDashboard />
     </main>
   );
 }

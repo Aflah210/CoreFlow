@@ -40,6 +40,8 @@ export default function Login() {
     },
   });
 
+  const [loginType, setLoginType] = useState<'employee' | 'admin'>('employee');
+
   const onSubmit = async (values: LoginFormValues) => {
     setIsLoading(true);
     setServerError(null);
@@ -47,6 +49,18 @@ export default function Login() {
     try {
       const response = await api.post('/auth/login', values);
       const { token, user } = response.data.data;
+
+      if (loginType === 'admin' && user.role !== 'admin') {
+        setServerError('Access Denied: This account does not possess Admin privileges.');
+        setIsLoading(false);
+        return;
+      }
+
+      if (loginType === 'employee' && user.role !== 'employee') {
+        setServerError('Access Denied: Please use the Admin Login tab to access this account.');
+        setIsLoading(false);
+        return;
+      }
 
       // Dispatch to Redux store
       dispatch(setCredentials({ token, user }));
@@ -73,16 +87,50 @@ export default function Login() {
         className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 shadow-xl shadow-slate-100/50 dark:shadow-none"
       >
         {/* Brand Logo */}
-        <div className="flex flex-col items-center mb-8">
+        <div className="flex flex-col items-center mb-6">
           <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-600/20 mb-3">
             CF
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-955 dark:text-white">
             Welcome back
           </h2>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Access your startup management space
+          <p className="text-slate-550 dark:text-slate-400 text-sm mt-1 text-center">
+            {loginType === 'admin'
+              ? 'Sign in to access admin control center settings'
+              : 'Sign in to access your workspace desk tasks'}
           </p>
+        </div>
+
+        {/* Segmented Controller Toggle */}
+        <div className="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl mb-6 border border-slate-200/40 dark:border-slate-700/40">
+          <button
+            type="button"
+            onClick={() => {
+              setLoginType('employee');
+              setServerError(null);
+            }}
+            className={`flex-1 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+              loginType === 'employee'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/50 dark:border-slate-850'
+                : 'text-slate-550 dark:text-slate-400 hover:text-slate-700'
+            }`}
+          >
+            Employee Login
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setLoginType('admin');
+              setServerError(null);
+            }}
+            className={`flex-1 py-2 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
+              loginType === 'admin'
+                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm border border-slate-200/50 dark:border-slate-850'
+                : 'text-slate-550 dark:text-slate-455 hover:text-slate-700'
+            }`}
+          >
+            Admin Login
+          </button>
         </div>
 
         {/* Server Errors */}
@@ -168,10 +216,21 @@ export default function Login() {
 
         {/* Footer Link */}
         <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800/80 text-center text-xs text-slate-500 dark:text-slate-400">
-          First user on the startup instance?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-            Register Admin Account
-          </Link>
+          {loginType === 'employee' ? (
+            <>
+              Need a workspace account?{' '}
+              <Link to="/register" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Register Employee Profile
+              </Link>
+            </>
+          ) : (
+            <>
+              First user on the startup instance?{' '}
+              <Link to="/register" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Register Admin Account
+              </Link>
+            </>
+          )}
         </div>
       </motion.div>
     </div>
